@@ -10,5 +10,6 @@
     ./pipewire.nix
     ./storage.nix
     ./zram.nix
+    ./claude-code-managed.nix
   ];
 }
