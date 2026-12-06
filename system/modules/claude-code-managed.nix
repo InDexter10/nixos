@@ -24,6 +24,7 @@ let
 
   # nix istemcisi sandbox icinde nix-daemon soketine baglanamaz; bu komutlar sandbox
   # disinda calisir. Sinir: dex11 Unix yetkisi + nftables dex11-egress.
+  # Not: Read/Edit deny kurallari sandbox disindaki bu sureclere uygulanmaz.
   nixAutoAllowed = [
     "nix eval *"
     "nix build *"
@@ -39,6 +40,8 @@ let
   ];
 
   # Proje kodu calistirir veya flake.lock'u gunceller; her cagri onay ister.
+  # Yalnizca allow'da olmamak auto modda onay garantisi vermez (siniflandirici
+  # karar verir); bu yuzden ask listesine de eklenir. Argumansiz bicim de kapsanir.
   nixPrompted = [
     "nix flake lock *"
     "nix flake update *"
@@ -47,6 +50,11 @@ let
     "nix run *"
     "nix fmt *"
   ];
+
+  nixPromptedAsk = lib.concatMap (c: [
+    "Bash(${c})"
+    "Bash(${lib.removeSuffix " *" c})"
+  ]) nixPrompted;
 
   managedPolicy = {
     allowManagedPermissionRulesOnly = true;
@@ -85,7 +93,9 @@ let
         "Edit(~/.claude/settings.local.json)"
         "Read(~/.local/share/keyrings/**)"
         "Edit(~/.local/share/keyrings/**)"
-        "Read(~/.var/app/org.mozilla.firefox/**)"
+        # Flatpak uygulama verileri (tarayici profili, cerezler, oturumlar).
+        "Read(~/.var/**)"
+        "Edit(~/.var/**)"
         "Read(~/.config/chromium/**)"
         "Read(~/.config/chromium-headless/**)"
         "Read(~/.netrc)"
@@ -141,6 +151,13 @@ let
         "Bash(env *)"
         "Bash(printenv *)"
 
+        # Flake input'lari (or. "path:/home/dex11/...") sandbox disindaki nix
+        # komutlarinin neyi okuyup store'a kopyalayacagini belirler; komut satiri
+        # kaliplari dosya icerigini goremez. Dosya araclariyla yapilan degisiklik
+        # her zaman onaya duser. (Sandbox icindeki bash ile yazma bunu kapsamaz.)
+        "Edit(**/flake.nix)"
+        "Edit(**/flake.lock)"
+
         # Sandbox disindaki nix'te calisma dizini disini okuma, dosya yazma ve
         # degerlendirme sirasinda kod calistirma yollari.
         "Bash(nix* *--impure*)"
@@ -158,17 +175,40 @@ let
         "Bash(nix* */home/*)"
         "Bash(nix* *..*)"
         "Bash(nix* *$*)"
-      ];
+
+        # nix her ayari "--<ayar>" / "--no-<ayar>" / "--extra-<ayar>" bayragi olarak
+        # kabul eder: "--no-pure-eval" == "--impure". --expr ile yol kaliplari
+        # (/. + "home/...") metin eslesmesini atlatir.
+        "Bash(nix* *pure-eval*)"
+        "Bash(nix* *restrict-eval*)"
+        "Bash(nix* *allowed-uris*)"
+        "Bash(nix* *--extra-*)"
+        "Bash(nix* *--expr*)"
+        "Bash(nix* *--include*)"
+        "Bash(nix* * -I *)"
+        "Bash(nix* *--override-input*)"
+        "Bash(nix* *lock-file*)"
+        "Bash(nix* *--store*)"
+        "Bash(nix* *--eval-store*)"
+      ]
+      ++ nixPromptedAsk;
     };
 
     sandbox = {
       enabled = true;
       failIfUnavailable = true;
       allowUnsandboxedCommands = false;
-      autoAllowBashIfSandboxed = false;
+      # Sandbox icinde ag kapali, yazma yalnizca calisma dizininde; deny/ask kurallari
+      # (or. rm, git push) gecerliligini korur.
+      autoAllowBashIfSandboxed = true;
       excludedCommands = nixAutoAllowed ++ nixPrompted;
       network = {
-        allowedDomains = [ ];
+        # npm install ve postinstall betikleri sandbox icinde kalir; sandbox sirlari
+        # okuyamadigi icin kotu niyetli bir paket yalnizca proje dosyalarini gorur.
+        # Fontlar yerel tutulur (Google Fonts kapali). Chromium icin Unix socket
+        # acmak (allowAllUnixSockets) gerekmez: nix ile paketlenen Chrome for Testing
+        # headless-shell sandbox icinde --no-sandbox ile calisir (test edildi).
+        allowedDomains = [ "registry.npmjs.org" ];
         allowManagedDomainsOnly = true;
       };
     };
@@ -207,4 +247,38 @@ in
   };
 
   users.users.dex11.packages = [ claude-code-wrapped ];
+
+  # pam su.requireWheel polkit'i kapsamaz: polkit kendi PAM servisini kullanir ve
+  # yonetici (wheel = dex00) parolasi ister. dex11'in polkit istekleri parola
+  # sorulmadan reddedilir. Oturum icin gerekli eylemler varsayilan politikaya
+  # birakilir (guc/oturum, ag, ses icin rtkit, cikarilabilir disk baglama).
+  security.polkit.extraConfig = ''
+    polkit.addRule(function(action, subject) {
+      if (subject.user != "dex11") {
+        return polkit.Result.NOT_HANDLED;
+      }
+      var passthrough = [
+        "org.freedesktop.login1.",
+        "org.freedesktop.NetworkManager.",
+        "org.freedesktop.RealtimeKit1.",
+        "org.freedesktop.UPower.",
+        "org.freedesktop.udisks2.filesystem-mount",
+        "org.freedesktop.udisks2.eject-media",
+        "org.freedesktop.udisks2.power-off-drive"
+      ];
+      // Varsayilani yonetici parolasi olan eylemler gecis listesinden cikarilir.
+      var adminOnly = ["-system", "-other-", "multiple-sessions", "ignore-inhibit"];
+      for (var j = 0; j < adminOnly.length; j++) {
+        if (action.id.indexOf(adminOnly[j]) != -1) {
+          return polkit.Result.NO;
+        }
+      }
+      for (var i = 0; i < passthrough.length; i++) {
+        if (action.id.indexOf(passthrough[i]) == 0) {
+          return polkit.Result.NOT_HANDLED;
+        }
+      }
+      return polkit.Result.NO;
+    });
+  '';
 }
