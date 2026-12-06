@@ -17,7 +17,7 @@
         initial-color-theme = "dark";
       };
 
-      security.osc52 = "copy-enabled";
+      security.osc52 = "disabled";
 
       scrollback = {
         lines = 5000;

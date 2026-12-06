@@ -201,20 +201,6 @@
     <keybind key="W-KP_Next"><action name="SnapToRegion" region="bottom-right"/></keybind>
   </keyboard>
 
-  <mouse>
-    <default/>
-    <context name="Root">
-      <mousebind button="Side" action="Press">
-        <action name="Execute" command="ceviri" />
-      </mousebind>
-    </context>
-    <context name="Frame">
-      <mousebind button="Side" action="Press">
-        <action name="Execute" command="ceviri" />
-      </mousebind>
-    </context>
-  </mouse>
-
   <windowRules>
     <windowRule identifier="*">
       <action name="SetDecorations" decorations="border" forceSSD="yes"/>

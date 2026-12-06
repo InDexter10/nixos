@@ -13,7 +13,7 @@
     templates = null;
     publicShare = null;
     projects = null;
-    video = null;
+    videos = null;
     pictures = null;
 
   };

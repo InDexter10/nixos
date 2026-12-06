@@ -10,7 +10,6 @@
     enable = true;
 
     defaultApplications = {
-
       "image/jpeg" = [ "org.kde.gwenview.desktop" ];
       "image/png" = [ "org.kde.gwenview.desktop" ];
       "image/webp" = [ "org.kde.gwenview.desktop" ];
@@ -19,17 +18,8 @@
       "image/svg+xml" = [ "org.kde.gwenview.desktop" ];
       "image/tiff" = [ "org.kde.okular.desktop" ];
 
-      "application/pdf" = [
-        "org.gnome.Papers.desktop"
-        "org.kde.okular.desktop"
-      ];
+      "application/pdf" = [ "org.kde.okular.desktop" ];
       "application/epub+zip" = [ "org.kde.okular.desktop" ];
-
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document" = [
-        "org.libreoffice.LibreOffice.writer.desktop"
-      ];
-
-      "application/udf" = [ "uyap-editor.desktop" ];
 
       "video/mp4" = [ "io.mpv.Mpv.desktop" ];
       "video/x-matroska" = [ "io.mpv.Mpv.desktop" ];

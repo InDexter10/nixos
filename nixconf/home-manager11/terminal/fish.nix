@@ -82,15 +82,14 @@
 
       d = "cd ~/Downloads";
       dd = "cd ~/Documents && y";
-      nn = "cd ~/.nixconf && y";
-      n = "cd ~/.nixconf";
-      N = "cd ~/.nixconf && claude -r";
+      nn = "cd ~/.config/home-manager && y";
+      n = "cd ~/.config/home-manager";
+      N = "cd ~/.config/home-manager && claude -r";
 
       "..." = "cd ../..";
       "...." = "cd ../../..";
 
-      homeup = "home-manager switch --flake ~/.nixconf#dex";
-      sysup = "sudo nixos-rebuild switch --flake ~/.nixconf#msi";
+      homeup = "home-manager switch";
       lg = "git log --graph --abbrev-commit --decorate --format=format:'%C(bold #71a0d6)%h%C(reset) - %C(#b0bd9f)(%ar)%C(reset) %C(#c3c3bd)%s%C(reset) %C(#5b5555)- %an%C(reset)%C(bold #eeac90)%d%C(reset)' --all";
 
       G = {

@@ -57,14 +57,4 @@ in
     ]
     ++ ext "38;2;181;197;197" [ "pdf" ]
   );
-
-  imports = [
-    ./foot.nix
-    ./fish.nix
-    ./helix.nix
-    ./yazi.nix
-    ./claude-code.nix
-    ./git.nix
-  ];
-
 }

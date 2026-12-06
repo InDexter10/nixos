@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ config, lib, ... }:
 
 {
   networking = {
@@ -23,8 +23,27 @@
       filterForward = true;
 
       logRefusedConnections = true;
-      logRefusedPackets = true;
       logReversePathDrops = true;
+    };
+
+    # dex11 (Claude) cikisi: yalnizca loopback ve LAN disi TCP/443.
+    # Soketsiz paketler (skuid yok) dex11 zincirine girmez.
+    nftables.tables.dex11-egress = {
+      family = "inet";
+      content = ''
+        chain output {
+          type filter hook output priority filter; policy accept;
+          meta skuid ${toString config.users.users.dex11.uid} jump dex11
+        }
+
+        chain dex11 {
+          oifname "lo" accept
+          meta nfproto != ipv4 counter reject
+          ip daddr { 10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/4 } counter reject
+          tcp dport 443 accept
+          counter reject
+        }
+      '';
     };
 
     networkmanager = {

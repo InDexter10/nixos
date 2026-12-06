@@ -8,10 +8,7 @@
 let
   files = [
     "rc.xml"
-    "menu.xml"
-    "shutdown"
     "environment"
-    "xinitrc"
     "themerc-override"
   ];
 

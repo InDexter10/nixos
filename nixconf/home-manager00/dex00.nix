@@ -1,4 +1,4 @@
-{ config, ... }:
+{ ... }:
 
 {
   imports = [
@@ -32,7 +32,4 @@
   home.stateVersion = "26.11";
 
   programs.home-manager.enable = true;
-
-  xdg.configFile."home-manager".source =
-    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.nixconf";
 }

@@ -415,13 +415,6 @@
             desc = "Firefox";
           }
         ];
-        draw = [
-          {
-            run = "flatpak run --file-forwarding org.libreoffice.LibreOffice --draw @@ %s @@";
-            orphan = true;
-            desc = "LibreOffice Draw";
-          }
-        ];
       };
 
       # MIME turleri x- oneki atilmis halde eslesir (inode/x-empty -> inode/empty).
@@ -449,7 +442,6 @@
           mime = "application/pdf";
           use = [
             "system"
-            "draw"
             "firefox"
           ];
         }

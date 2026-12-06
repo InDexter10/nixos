@@ -1,5 +1,5 @@
 {
-  description = "Standalone Home-Manager 26.11 configuration for dex00";
+  description = "Standalone Home Manager 26.11 configuration for dex00";
 
   inputs = {
     nixpkgs.url = "https://channels.nixos.org/nixos-26.11/nixexprs.tar.zst";
@@ -12,16 +12,13 @@
 
   outputs =
     {
-      self,
       nixpkgs,
       home-manager,
       nix-flatpak,
       ...
-    }@inputs:
+    }:
     let
       system = "x86_64-linux";
-
-      # Tamamen ozgur (unfree kapali) stable paket seti.
       pkgs = nixpkgs.legacyPackages.${system};
     in
     {
@@ -29,7 +26,6 @@
 
       homeConfigurations."dex00" = home-manager.lib.homeManagerConfiguration {
         inherit pkgs;
-        extraSpecialArgs = { inherit inputs self; };
         modules = [
           nix-flatpak.homeManagerModules.nix-flatpak
           ./dex00.nix

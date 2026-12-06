@@ -16,14 +16,15 @@ in
   programs.rofi = {
     enable = true;
 
-    font = "Inter 11";
-    terminal = "foot";
-    location = "top";
+    settings = {
+      font = "Inter 11";
+      terminal = "foot";
+      # 2 = top
+      location = 2;
 
-    # Yalnizca drun; script, ssh, window ve filebrowser modlari yuklenmez.
-    modes = [ "drun" ];
+      # Yalnizca drun; script, ssh, window ve filebrowser modlari yuklenmez.
+      modes = [ "drun" ];
 
-    extraConfig = {
       # Uygulama ve giris gecmisi (rofi3.druncache, rofi-entry-history.txt) diske yazilmaz.
       disable-history = true;
       drun-display-format = "{name}";

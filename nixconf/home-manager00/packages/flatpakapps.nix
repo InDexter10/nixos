@@ -1,6 +1,7 @@
 { lib, ... }:
 
 {
+  # Kurulum her oturum acilisinda degil, yalnizca HM aktivasyonunda calisir.
   systemd.user.services.flatpak-managed-install.Install.WantedBy = lib.mkForce [ ];
 
   # force: flatpak'in ilk calistirmada olusturdugu varsayilan dosyanin uzerine yazar.
@@ -21,8 +22,12 @@
       }
     ];
 
+    # Guvenlik yamalari icin haftalik zamanlayici; switch'i yavaslatmamak icin aktivasyonda guncellemez.
     update.onActivation = false;
-    update.auto.enable = false;
+    update.auto = {
+      enable = true;
+      onCalendar = "weekly";
+    };
 
     restartOnFailure.enable = false;
 
@@ -143,12 +148,6 @@
         devices = [ "dri" ];
         sockets = [ "pulseaudio" ];
         filesystems = [ "xdg-download:rw" ];
-      };
-
-      # Dosya secicisi portal kullanmaz, yalnizca sandbox'a acik dizinleri gosterir.
-      "org.libreoffice.LibreOffice" = {
-        Context.filesystems = [ "xdg-documents:rw" ];
-        Environment.GTK_THEME = "Adwaita";
       };
     };
   };

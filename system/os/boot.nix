@@ -6,12 +6,10 @@
 
     tmp.useTmpfs = true;
 
-    # Syscall protectKernelImage ile kapali; bu yalnizca kexec-tools'u kaldirir.
+    # kexec syscall'u protectKernelImage ile kapali; bu yalnizca kexec-tools'u kaldirir.
     kexec.enable = false;
 
-    # Cekirdek ntfs/ntfs3 surucusu yerine FUSE tabanli ntfs-3g: imaj yetkisiz
-    # bir kullanici surecinde ayristirilir. "ntfs = true" 7.1+ cekirdekte
-    # cekirdek surucusunu secer; lockKernelModules altinda bu da yuklenemez.
+    # NTFS imaji cekirdekte degil, yetkisiz FUSE surecinde ayristirilir.
     supportedFilesystems.ntfs-3g = true;
 
     consoleLogLevel = 3;
@@ -27,17 +25,25 @@
       timeout = 4;
     };
 
+    # lockKernelModules default.target'tan sonra modul yuklemeyi kapatir;
+    # sonradan istenecek moduller burada onceden yuklenir.
     kernelModules = [
       "usb_storage"
       "uas"
       "sd_mod"
 
       "exfat"
+      "fuse"
 
       "af_packet"
-      "ccm"
-      "aes"
       "nf_log_syslog"
+
+      # mac80211 sifreleri: CCMP (ccm), GCMP (gcm), PMF/WPA3 (cmac)
+      "aes"
+      "ctr"
+      "ccm"
+      "gcm"
+      "cmac"
     ];
 
     blacklistedKernelModules = [
@@ -82,8 +88,7 @@
 
       "ipv6.disable=1"
 
-      # 32-bit syscall ABI'sini kapatir; flatpak global override'indaki
-      # "!multiarch" ile tutarli olmali.
+      # 32-bit syscall ABI'si kapali: 32-bit/multiarch uygulamalar (Steam, Wine) calismaz.
       "ia32_emulation=0"
     ];
 
@@ -111,8 +116,7 @@
 
       "dev.tty.ldisc_autoload" = 0;
 
-      # ipv6.disable=1 altinda /proc/sys/net/ipv6 yoktur; parametre
-      # kaldirilirsa bu satirlar da kaldirilmali.
+      # ipv6.disable=1 altinda /proc/sys/net/ipv6 yoktur; parametreyle birlikte kaldirilmali.
       "net.ipv6.conf.all.disable_ipv6" = lib.mkForce null;
       "net.ipv6.conf.default.disable_ipv6" = lib.mkForce null;
       "net.ipv6.conf.default.use_tempaddr" = lib.mkForce null;
@@ -124,9 +128,11 @@
       install rds ${pkgs.coreutils}/bin/false
       install tipc ${pkgs.coreutils}/bin/false
 
-      # blacklist yalnizca alias uzerinden otomatik yuklemeyi engeller,
-      # acik "modprobe msr" cagrisini engellemez.
+      # blacklist acik modprobe cagrisini engellemez (orn. uretilen
+      # hardware-configuration.nix'teki boot.kernelModules = [ "kvm-intel" ]).
       install msr ${pkgs.coreutils}/bin/false
+      install kvm ${pkgs.coreutils}/bin/false
+      install kvm_intel ${pkgs.coreutils}/bin/false
 
       options iwlmvm power_scheme=1
     '';

@@ -17,6 +17,10 @@
     unzip
     fd
 
+    git
+
+    poppler-utils
+    ocrmypdf
   ];
 
 }

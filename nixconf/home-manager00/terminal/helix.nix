@@ -164,8 +164,6 @@
         };
       }
       {
-        # aalfkjla  a SADF ADF ADSFAS FAS FASFD
-        #
         name = "bash";
         file-types = [
           "sh"
