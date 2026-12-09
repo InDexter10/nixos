@@ -208,7 +208,11 @@ let
         # Fontlar yerel tutulur (Google Fonts kapali). Chromium icin Unix socket
         # acmak (allowAllUnixSockets) gerekmez: nix ile paketlenen Chrome for Testing
         # headless-shell sandbox icinde --no-sandbox ile calisir (test edildi).
-        allowedDomains = [ "registry.npmjs.org" ];
+        allowedDomains = [
+          "registry.npmjs.org"
+          # ElevenLabs API (REST + websocket streaming). Key wrapper'dan gelir.
+          "api.elevenlabs.io"
+        ];
         allowManagedDomainsOnly = true;
       };
     };
@@ -226,6 +230,27 @@ let
     lib.mapAttrsToList (k: v: "--set ${k} ${lib.escapeShellArg v}") telemetryEnv
   );
 
+  # API anahtarlari: ~/.config/claude-code/secrets/<AD> dosyasi varsa (ve degisken
+  # zaten tanimli degilse) claude baslarken <AD> ortam degiskenine yuklenir; sandbox
+  # icindeki komutlar bunu miras alir. .env dosyalari sandbox'a kapali oldugundan
+  # (deny **/.env) projeler anahtari ortamdan okumalidir. Dosyanin kendisi sandbox'tan
+  # okunamaz (/home/dex11 calisma dizini disi), ancak degisken Claude'a gorunur;
+  # sizinti siniri sandbox.network.allowedDomains'tir.
+  secretEnvNames = [ "ELEVENLABS_API_KEY" ];
+
+  secretLoader = lib.concatMapStrings (name: ''
+    if [ -z "''${${name}:-}" ] && [ -r "$secretDir/${name}" ]; then
+      ${name}=$(${pkgs.coreutils}/bin/tr -d '\r\n' < "$secretDir/${name}")
+      export ${name}
+    fi
+  '') secretEnvNames;
+
+  secretLoaderScript = ''
+    secretDir="''${XDG_CONFIG_HOME:-$HOME/.config}/claude-code/secrets"
+    ${secretLoader}
+    unset secretDir
+  '';
+
   claude-code-wrapped = pkgs.symlinkJoin {
     name = "claude-code-hardened";
     paths = [ pkgs.unstable.claude-code ];
@@ -233,7 +258,8 @@ let
 
     postBuild = ''
       wrapProgram $out/bin/claude \
-        ${wrapperEnvFlags}
+        ${wrapperEnvFlags} \
+        --run ${lib.escapeShellArg secretLoaderScript}
     '';
   };
 in
