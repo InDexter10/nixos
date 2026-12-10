@@ -51,10 +51,33 @@ let
     "nix fmt *"
   ];
 
-  nixPromptedAsk = lib.concatMap (c: [
+  # GPU ile render: sandbox /dev/dri'yi gostermez, bu komutlar sandbox disinda
+  # calisir ve her cagri onay ister. Sinir: dex11 Unix yetkisi + nftables
+  # dex11-egress (yalnizca 443). Sandbox disinda proje kodu ve npm paketleri
+  # dex11'in dosyalarini (Claude girisi, API anahtarlari) okuyabilir; risk kabul
+  # edildi. Onay verirken komutun sonuna eklenmis baska bir sey olmadigina bakin.
+  # YouTube projesinin giris betikleri (Chrome'u bunlar baslatir). Betik icerigi
+  # Claude tarafindan duzenlenebilir; onay, o anki betik icerigini calistirir.
+  renderScripts = [
+    "render-tam"
+    "render"
+    "kontrol"
+    "taslak"
+    "gpu-test"
+  ];
+
+  renderPrompted = lib.concatMap (s: [
+    "scripts/${s} *"
+    "./scripts/${s} *"
+  ]) renderScripts;
+
+  promptedAsk = lib.concatMap (c: [
     "Bash(${c})"
     "Bash(${lib.removeSuffix " *" c})"
-  ]) nixPrompted;
+  ]);
+
+  nixPromptedAsk = promptedAsk nixPrompted;
+  renderPromptedAsk = promptedAsk renderPrompted;
 
   managedPolicy = {
     # false: izin isteminde verilen "bir daha sorma" onaylari kaydedilir ve gecerli
@@ -199,7 +222,8 @@ let
         "Bash(nix* *--store*)"
         "Bash(nix* *--eval-store*)"
       ]
-      ++ nixPromptedAsk;
+      ++ nixPromptedAsk
+      ++ renderPromptedAsk;
     };
 
     sandbox = {
@@ -209,7 +233,7 @@ let
       # Sandbox icinde ag kapali, yazma yalnizca calisma dizininde; deny/ask kurallari
       # (or. rm, git push) gecerliligini korur.
       autoAllowBashIfSandboxed = true;
-      excludedCommands = nixAutoAllowed ++ nixPrompted;
+      excludedCommands = nixAutoAllowed ++ nixPrompted ++ renderPrompted;
       network = {
         # npm install ve postinstall betikleri sandbox icinde kalir; sandbox sirlari
         # okuyamadigi icin kotu niyetli bir paket yalnizca proje dosyalarini gorur.
