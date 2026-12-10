@@ -57,13 +57,19 @@ let
   ]) nixPrompted;
 
   managedPolicy = {
-    allowManagedPermissionRulesOnly = true;
+    # false: izin isteminde verilen "bir daha sorma" onaylari kaydedilir ve gecerli
+    # olur (proje .claude/settings.local.json). Buradaki deny ve ask kurallari yine
+    # de her zaman kazanir: deny > ask > allow, kaynaga bakilmaksizin. Claude bu
+    # ayar dosyalarini kendisi yazamaz (sandbox + korumali yol).
+    allowManagedPermissionRulesOnly = false;
     allowManagedHooksOnly = true;
     allowManagedMcpServersOnly = true;
     strictKnownMarketplaces = [ ];
 
     permissions = {
-      defaultMode = "default";
+      # Calisma dizini (ve alt dizinleri) icindeki dosya duzenlemeleri onaysiz.
+      # deny listesindeki yollar engelli, ask listesindekiler (or. flake.nix) yine sorar.
+      defaultMode = "acceptEdits";
       disableBypassPermissionsMode = "disable";
       additionalDirectories = [ ];
 
@@ -91,6 +97,8 @@ let
         "Edit(~/.claude.json)"
         "Edit(~/.claude/settings.json)"
         "Edit(~/.claude/settings.local.json)"
+        "Read(~/.config/claude-code/secrets/**)"
+        "Edit(~/.config/claude-code/secrets/**)"
         "Read(~/.local/share/keyrings/**)"
         "Edit(~/.local/share/keyrings/**)"
         # Flatpak uygulama verileri (tarayici profili, cerezler, oturumlar).
