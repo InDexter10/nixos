@@ -131,6 +131,8 @@ let
         "Read(~/.config/chromium-headless/**)"
         "Read(~/.netrc)"
         "Edit(~/.netrc)"
+        "Edit(**/.git)"
+        "Edit(**/.git/**)"
         "Read(~/.git-credentials)"
         "Edit(~/.git-credentials)"
         "Read(~/.aws/**)"
